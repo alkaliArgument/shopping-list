@@ -71,3 +71,18 @@ def update_item(
     db.commit()
     db.refresh(item)
     return item
+
+
+@router.delete("/items/{item_id}", status_code=204)
+def delete_item(
+    item_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    item = db.get(Item, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Товар не найден")
+    if item.shopping_list.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Товар не найден")
+    db.delete(item)
+    db.commit()
