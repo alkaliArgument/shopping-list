@@ -104,3 +104,21 @@ def mark_item_bought(
     db.commit()
     db.refresh(item)
     return item
+
+
+@router.get("/lists/{list_id}/summary", response_model=ListSummary)
+def get_list_summary(
+    list_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    sl = db.get(ShoppingList, list_id)
+    if sl is None or sl.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Список не найден")
+    items = db.scalars(select(Item).where(Item.list_id == list_id)).all()
+    return {
+        "list_id": sl.id,
+        "title": sl.title,
+        "groups": group_by_category(items),
+        "total": calculate_total(items),
+    }
