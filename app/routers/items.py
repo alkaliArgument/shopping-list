@@ -40,3 +40,15 @@ def add_item(
     db.commit()
     db.refresh(item)
     return item
+
+
+@router.get("/lists/{list_id}/items", response_model=list[ItemOut])
+def get_items(
+    list_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    sl = db.get(ShoppingList, list_id)
+    if sl is None or sl.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Список не найден")
+    return db.scalars(select(Item).where(Item.list_id == list_id).order_by(Item.id)).all()
