@@ -48,3 +48,21 @@ def get_list(
     if sl.owner_id != user.id:
         raise HTTPException(status_code=403, detail="Нет доступа")
     return sl
+
+
+@router.put("/{list_id}", response_model=ListOut)
+def update_list(
+    list_id: int,
+    data: ListUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    sl = db.get(ShoppingList, list_id)
+    if sl is None:
+        raise HTTPException(status_code=404, detail="Список не найден")
+    if sl.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Нет доступа")
+    sl.title = data.title
+    db.commit()
+    db.refresh(sl)
+    return sl
