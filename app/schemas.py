@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
@@ -29,3 +31,19 @@ class UserOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class ListCreate(BaseModel):
+    title: str
+
+
+class ListUpdate(BaseModel):
+    title: str
+
+
+class ListOut(BaseModel):
+    id: int
+    title: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
