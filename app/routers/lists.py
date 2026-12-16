@@ -66,3 +66,18 @@ def update_list(
     db.commit()
     db.refresh(sl)
     return sl
+
+
+@router.delete("/{list_id}", status_code=204)
+def delete_list(
+    list_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    sl = db.get(ShoppingList, list_id)
+    if sl is None:
+        raise HTTPException(status_code=404, detail="Список не найден")
+    if sl.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Нет доступа")
+    db.delete(sl)
+    db.commit()
