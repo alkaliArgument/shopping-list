@@ -34,3 +34,17 @@ def get_lists(
         .order_by(ShoppingList.created_at.desc())
     )
     return db.scalars(query).all()
+
+
+@router.get("/{list_id}", response_model=ListOut)
+def get_list(
+    list_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    sl = db.get(ShoppingList, list_id)
+    if sl is None:
+        raise HTTPException(status_code=404, detail="Список не найден")
+    if sl.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Нет доступа")
+    return sl
