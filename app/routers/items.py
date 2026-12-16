@@ -52,3 +52,22 @@ def get_items(
     if sl is None or sl.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Список не найден")
     return db.scalars(select(Item).where(Item.list_id == list_id).order_by(Item.id)).all()
+
+
+@router.put("/items/{item_id}", response_model=ItemOut)
+def update_item(
+    item_id: int,
+    data: ItemCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    item = db.get(Item, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Товар не найден")
+    if item.shopping_list.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Товар не найден")
+    for field, value in data.model_dump().items():
+        setattr(item, field, value)
+    db.commit()
+    db.refresh(item)
+    return item
