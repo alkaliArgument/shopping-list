@@ -15,7 +15,7 @@ def get_current_user(
 ) -> User:
     if credentials is None:
         raise HTTPException(status_code=401, detail="Не авторизован")
-     try:
+    try:
         payload = decode_access_token(credentials.credentials)
         user_id = int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
