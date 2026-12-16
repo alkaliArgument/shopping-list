@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -47,3 +48,46 @@ class ListOut(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CategoryOut(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ItemCreate(BaseModel):
+    name: str
+    quantity: int = 1
+    price: Decimal = Decimal("0")
+    category_id: int
+
+
+class ItemBought(BaseModel):
+    is_bought: bool
+
+
+class ItemOut(BaseModel):
+    id: int
+    name: str
+    quantity: int
+    price: Decimal
+    is_bought: bool
+    list_id: int
+    category_id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CategoryGroup(BaseModel):
+    category: str
+    items: list[ItemOut]
+    subtotal: Decimal
+
+
+class ListSummary(BaseModel):
+    list_id: int
+    title: str
+    groups: list[CategoryGroup]
+    total: Decimal
