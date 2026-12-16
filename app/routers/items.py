@@ -23,3 +23,20 @@ def get_categories(
     user: User = Depends(get_current_user),
 ):
     return db.scalars(select(Category).order_by(Category.name)).all()
+
+
+@router.post("/lists/{list_id}/items", response_model=ItemOut, status_code=201)
+def add_item(
+    list_id: int,
+    data: ItemCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    sl = db.get(ShoppingList, list_id)
+    if sl is None or sl.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Список не найден")
+    item = Item(**data.model_dump(), list_id=list_id)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
