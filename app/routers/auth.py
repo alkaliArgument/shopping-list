@@ -12,8 +12,15 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(data: UserCreate, db: Session = Depends(get_db)):
-    u = User(email=data.email, password_hash=hash_password(data.password))
-    db.add(u)
+    user = User(email=data.email, password_hash=hash_password(data.password))
+    db.add(user)
     db.commit()
-    db.refresh(u)
-    return u
+    db.refresh(user)
+    return user
+
+@router.post("/login", response_model=Token)
+def login(data: UserLogin, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == data.email))
+    if not user or not verify_password(data.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Неверный email или пароль")
+    return Token(access_token=create_access_token(user.id))
