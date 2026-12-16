@@ -15,5 +15,12 @@ def get_current_user(
 ) -> User:
     if credentials is None:
         raise HTTPException(status_code=401, detail="Не авторизован")
-    payload = decode_access_token(credentials.credentials)
-    return db.get(User, int(payload["sub"]))
+     try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
+        raise HTTPException(status_code=401, detail="Недействительный токен")
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Пользователь не найден")
+    return user
