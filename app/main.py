@@ -1,5 +1,14 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+
 from app.routers import auth, lists
+from app.seed import seed_categories
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    seed_categories()
+    yield
 
 app = FastAPI(title="Список покупок")
 app.include_router(auth.router)
