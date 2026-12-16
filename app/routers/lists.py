@@ -21,3 +21,16 @@ def create_list(
     db.commit()
     db.refresh(sl)
     return sl
+
+
+@router.get("", response_model=list[ListOut])
+def get_lists(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    query = (
+        select(ShoppingList)
+        .where(ShoppingList.owner_id == user.id)
+        .order_by(ShoppingList.created_at.desc())
+    )
+    return db.scalars(query).all()
