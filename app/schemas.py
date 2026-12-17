@@ -68,9 +68,11 @@ class CategoryOut(BaseModel):
 
 
 class ItemCreate(BaseModel):
-    name: str
-    quantity: int = 1
-    price: Decimal = Decimal("0")
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+    quantity: int = Field(default=1, gt=0, le=1000)
+    price: Decimal = Field(default=Decimal("0"), ge=0, max_digits=10, decimal_places=2)
     category_id: int
 
 
