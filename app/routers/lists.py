@@ -9,6 +9,11 @@ from app.schemas import ListCreate, ListOut, ListUpdate
 
 router = APIRouter(prefix="/lists", tags=["lists"])
 
+def get_owned_list(db: Session, list_id: int, user: User) -> ShoppingList:
+    shopping_list = db.get(ShoppingList, list_id)
+    if shopping_list is None or shopping_list.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Список не найден")
+    return shopping_list
 
 @router.post("", response_model=ListOut, status_code=201)
 def create_list(
@@ -16,12 +21,11 @@ def create_list(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    sl = ShoppingList(title=data.title, owner_id=user.id)
-    db.add(sl)
+    shopping_list = ShoppingList(title=data.title, owner_id=user.id)
+    db.add(shopping_list)
     db.commit()
-    db.refresh(sl)
-    return sl
-
+    db.refresh(shopping_list)
+    return shopping_list
 
 @router.get("", response_model=list[ListOut])
 def get_lists(
@@ -42,12 +46,7 @@ def get_list(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    sl = db.get(ShoppingList, list_id)
-    if sl is None:
-        raise HTTPException(status_code=404, detail="Список не найден")
-    if sl.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Нет доступа")
-    return sl
+    return get_owned_list(db, list_id, user)
 
 
 @router.put("/{list_id}", response_model=ListOut)
@@ -57,15 +56,11 @@ def update_list(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    sl = db.get(ShoppingList, list_id)
-    if sl is None:
-        raise HTTPException(status_code=404, detail="Список не найден")
-    if sl.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Нет доступа")
-    sl.title = data.title
+    shopping_list = get_owned_list(db, list_id, user)
+    shopping_list.title = data.title
     db.commit()
-    db.refresh(sl)
-    return sl
+    db.refresh(shopping_list)
+    return shopping_list
 
 
 @router.delete("/{list_id}", status_code=204)
@@ -74,10 +69,6 @@ def delete_list(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    sl = db.get(ShoppingList, list_id)
-    if sl is None:
-        raise HTTPException(status_code=404, detail="Список не найден")
-    if sl.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Нет доступа")
-    db.delete(sl)
+    shopping_list = get_owned_list(db, list_id, user)
+    db.delete(shopping_list)
     db.commit()
