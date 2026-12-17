@@ -10,7 +10,7 @@ async def lifespan(app: FastAPI):
     seed_categories()
     yield
 
-app = FastAPI(title="Список покупок")
+app = FastAPI(title="Список покупок", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(lists.router)
 app.include_router(items.router)
