@@ -16,7 +16,17 @@ from app.services import calculate_total, group_by_category
 
 router = APIRouter(tags=["items"])
 
+def ensure_category_exists(db: Session, category_id: int) -> None:
+    if db.get(Category, category_id) is None:
+        raise HTTPException(status_code=400, detail="Категория не найдена")
 
+
+def get_owned_item(db: Session, item_id: int, user: User) -> Item:
+    item = db.get(Item, item_id)
+    if item is None or item.shopping_list.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Товар не найден")
+    return item
+    
 @router.get("/categories", response_model=list[CategoryOut])
 def get_categories(
     db: Session = Depends(get_db),
@@ -32,9 +42,8 @@ def add_item(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    sl = db.get(ShoppingList, list_id)
-    if sl is None or sl.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Список не найден")
+    get_owned_list(db, list_id, user)
+    ensure_category_exists(db, data.category_id)
     item = Item(**data.model_dump(), list_id=list_id)
     db.add(item)
     db.commit()
@@ -48,9 +57,7 @@ def get_items(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    sl = db.get(ShoppingList, list_id)
-    if sl is None or sl.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Список не найден")
+    get_owned_list(db, list_id, user)
     return db.scalars(select(Item).where(Item.list_id == list_id).order_by(Item.id)).all()
 
 
@@ -61,11 +68,8 @@ def update_item(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    item = db.get(Item, item_id)
-    if item is None:
-        raise HTTPException(status_code=404, detail="Товар не найден")
-    if item.shopping_list.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Товар не найден")
+    item = get_owned_item(db, item_id, user)
+    ensure_category_exists(db, data.category_id)
     for field, value in data.model_dump().items():
         setattr(item, field, value)
     db.commit()
@@ -79,11 +83,7 @@ def delete_item(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    item = db.get(Item, item_id)
-    if item is None:
-        raise HTTPException(status_code=404, detail="Товар не найден")
-    if item.shopping_list.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Товар не найден")
+    item = get_owned_item(db, item_id, user)
     db.delete(item)
     db.commit()
 
@@ -95,11 +95,7 @@ def mark_item_bought(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    item = db.get(Item, item_id)
-    if item is None:
-        raise HTTPException(status_code=404, detail="Товар не найден")
-    if item.shopping_list.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Товар не найден")
+    item = get_owned_item(db, item_id, user)
     item.is_bought = data.is_bought
     db.commit()
     db.refresh(item)
@@ -112,13 +108,16 @@ def get_list_summary(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    sl = db.get(ShoppingList, list_id)
-    if sl is None or sl.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Список не найден")
-    items = db.scalars(select(Item).where(Item.list_id == list_id)).all()
+    shopping_list = get_owned_list(db, list_id, user)
+    query = (
+        select(Item)
+        .where(Item.list_id == list_id)
+        .options(joinedload(Item.category))
+    )
+    items = db.scalars(query).all()
     return {
-        "list_id": sl.id,
-        "title": sl.title,
+        "list_id": shopping_list.id,
+        "title": shopping_list.title,
         "groups": group_by_category(items),
         "total": calculate_total(items),
     }
