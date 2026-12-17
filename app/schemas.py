@@ -1,8 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
-
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -33,13 +40,16 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
+ListTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
 
 class ListCreate(BaseModel):
-    title: str
+    title: ListTitle
 
 
 class ListUpdate(BaseModel):
-    title: str
+    title: ListTitle
 
 
 class ListOut(BaseModel):
