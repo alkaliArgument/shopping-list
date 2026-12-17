@@ -15,7 +15,6 @@ DEFAULT_CATEGORIES = [
 
 
 def seed_categories() -> None:
-    """Заполняет справочник категорий, если он пуст."""
     with SessionLocal() as db:
         if db.scalar(select(func.count(Category.id))) == 0:
             db.add_all(Category(name=name) for name in DEFAULT_CATEGORIES)
