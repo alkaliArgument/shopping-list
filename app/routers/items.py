@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Category, Item, ShoppingList, User
+from app.routers.lists import get_owned_list
 from app.schemas import (
     CategoryOut,
     ItemBought,
