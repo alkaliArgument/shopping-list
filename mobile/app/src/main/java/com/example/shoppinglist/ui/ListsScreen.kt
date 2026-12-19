@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -50,6 +51,7 @@ fun ListsScreen(
     var lists by remember { mutableStateOf<List<ShoppingListDto>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var listToDelete by remember { mutableStateOf<ShoppingListDto?>(null) }
     val scope = rememberCoroutineScope()
 
     fun load() {
@@ -66,6 +68,33 @@ fun ListsScreen(
     }
 
     LaunchedEffect(Unit) { load() }
+
+    val pendingDelete = listToDelete
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { listToDelete = null },
+            title = { Text("Удалить список?") },
+            text = { Text("Список «${pendingDelete.title}» будет удалён вместе со всеми товарами.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        listToDelete = null
+                        scope.launch {
+                            when (val result = repo.deleteList(pendingDelete.id)) {
+                                is ApiResult.Success -> load()
+                                is ApiResult.Error -> error = result.message
+                            }
+                        }
+                    },
+                ) {
+                    Text("Удалить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { listToDelete = null }) { Text("Отмена") }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -103,14 +132,7 @@ fun ListsScreen(
                         ListCard(
                             list = list,
                             onClick = { onOpenList(list.id) },
-                            onDelete = {
-                                scope.launch {
-                                    when (val result = repo.deleteList(list.id)) {
-                                        is ApiResult.Success -> load()
-                                        is ApiResult.Error -> error = result.message
-                                    }
-                                }
-                            },
+                            onDelete = { listToDelete = list },
                         )
                     }
                 }

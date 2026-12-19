@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +60,7 @@ fun ListDetailScreen(
     var summary by remember { mutableStateOf<ListSummaryDto?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var itemToDelete by remember { mutableStateOf<ItemDto?>(null) }
     val scope = rememberCoroutineScope()
 
     fun load() {
@@ -74,6 +77,33 @@ fun ListDetailScreen(
     }
 
     LaunchedEffect(listId) { load() }
+
+    val pendingDelete = itemToDelete
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { itemToDelete = null },
+            title = { Text("Удалить товар?") },
+            text = { Text("Товар «${pendingDelete.name}» будет удалён из списка.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        itemToDelete = null
+                        scope.launch {
+                            when (val result = repo.deleteItem(pendingDelete.id)) {
+                                is ApiResult.Success -> load()
+                                is ApiResult.Error -> error = result.message
+                            }
+                        }
+                    },
+                ) {
+                    Text("Удалить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { itemToDelete = null }) { Text("Отмена") }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -158,14 +188,7 @@ fun ListDetailScreen(
                                     }
                                 },
                                 onEdit = { onEditItem(product.id) },
-                                onDelete = {
-                                    scope.launch {
-                                        when (val result = repo.deleteItem(product.id)) {
-                                            is ApiResult.Success -> load()
-                                            is ApiResult.Error -> error = result.message
-                                        }
-                                    }
-                                },
+                                onDelete = { itemToDelete = product },
                             )
                         }
                     }
