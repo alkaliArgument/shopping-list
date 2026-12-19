@@ -1,6 +1,7 @@
 package com.example.shoppinglist.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -12,6 +13,14 @@ import com.example.shoppinglist.data.ShoppingRepository
 fun AppNavigation(repo: ShoppingRepository) {
     val navController = rememberNavController()
     val startDestination = if (repo.isLoggedIn()) "lists" else "login"
+
+    LaunchedEffect(Unit) {
+        repo.onUnauthorized = {
+            navController.navigate("login") {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
 
     NavHost(navController = navController, startDestination = startDestination) {
 
