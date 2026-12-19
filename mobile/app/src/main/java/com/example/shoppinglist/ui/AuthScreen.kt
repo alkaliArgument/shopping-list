@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.shoppinglist.data.ApiResult
 import com.example.shoppinglist.data.ShoppingRepository
@@ -39,15 +40,18 @@ fun AuthScreen(repo: ShoppingRepository, onLoggedIn: () -> Unit) {
     var password by rememberSaveable { mutableStateOf("") }
     var serverUrl by rememberSaveable { mutableStateOf(repo.serverUrl) }
     var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun submit() {
         repo.serverUrl = normalizeServerUrl(serverUrl)
+        saving = true
         scope.launch {
             if (!isLogin) {
                 val registered = repo.register(email.trim(), password)
                 if (registered is ApiResult.Error) {
                     error = registered.message
+                    saving = false
                     return@launch
                 }
             }
@@ -55,6 +59,7 @@ fun AuthScreen(repo: ShoppingRepository, onLoggedIn: () -> Unit) {
                 is ApiResult.Success -> onLoggedIn()
                 is ApiResult.Error -> error = result.message
             }
+            saving = false
         }
     }
 
@@ -93,6 +98,8 @@ fun AuthScreen(repo: ShoppingRepository, onLoggedIn: () -> Unit) {
             onValueChange = { password = it },
             label = { Text("Пароль") },
             singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
@@ -106,7 +113,11 @@ fun AuthScreen(repo: ShoppingRepository, onLoggedIn: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
 
-        Button(onClick = { submit() }, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = { submit() },
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(if (isLogin) "Войти" else "Зарегистрироваться")
         }
         TextButton(
