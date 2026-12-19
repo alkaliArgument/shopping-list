@@ -61,6 +61,7 @@ fun ItemFormScreen(
     var categories by remember { mutableStateOf<List<CategoryDto>>(emptyList()) }
     var menuOpen by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(listId, itemId) {
@@ -106,6 +107,7 @@ fun ItemFormScreen(
             price = price.replace(',', '.').ifBlank { "0" },
             categoryId = selectedCategory,
         )
+        saving = true
         scope.launch {
             val result = if (itemId == null) {
                 repo.addItem(listId, request)
@@ -116,6 +118,7 @@ fun ItemFormScreen(
                 is ApiResult.Success -> onSaved()
                 is ApiResult.Error -> error = result.message
             }
+            saving = false
         }
     }
 
@@ -189,7 +192,11 @@ fun ItemFormScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { save() }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { save() },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text("Сохранить")
             }
         }

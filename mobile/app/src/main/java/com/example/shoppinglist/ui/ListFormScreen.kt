@@ -42,6 +42,7 @@ fun ListFormScreen(
 ) {
     var title by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(listId) {
@@ -54,6 +55,7 @@ fun ListFormScreen(
     }
 
     fun save() {
+        saving = true
         scope.launch {
             val result = if (listId == null) {
                 repo.createList(title.trim())
@@ -64,6 +66,7 @@ fun ListFormScreen(
                 is ApiResult.Success -> onSaved(result.data.id)
                 is ApiResult.Error -> error = result.message
             }
+            saving = false
         }
     }
 
@@ -99,7 +102,11 @@ fun ListFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { save() }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { save() },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text("Сохранить")
             }
         }
