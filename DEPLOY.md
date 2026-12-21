@@ -1,10 +1,22 @@
 # Развёртывание
-
+ 
 Требуется Docker Desktop.
-
-1. Скачать проект и перейти в его папку
-2. `copy .env.example .env` (Mac/Linux: `cp .env.example .env`) и задать пароль в `.env`
-3. `docker compose up --build`
-4. Открыть http://localhost:8000/docs
-
-Остановка: `docker compose down`. Полный сброс БД: `docker compose down -v`.
+ 
+## Сервер
+ 
+1. Скачать проект и перейти в его папку.
+2. Создать файл настроек: `copy .env.example .env` (Mac/Linux: `cp .env.example .env`)
+   и задать пароль базы данных и SECRET_KEY в `.env`.
+3. Запустить: `docker compose up --build`
+4. Открыть документацию API: http://localhost:8000/docs
+ 
+Остановка: `docker compose down`.
+Полный сброс базы данных: `docker compose down -v`.
+ 
+## Мобильное приложение
+ 
+1. Открыть папку `mobile` в Android Studio, дождаться окончания Gradle Sync.
+2. Эмулятор: запустить приложение (адрес сервера по умолчанию http://10.0.2.2:8000/).
+3. Реальное устройство: включить отладку по USB, подключить устройство,
+   на экране входа указать http://<IP компьютера>:8000/
+   (устройство и компьютер в одной сети Wi-Fi, порт 8000 разрешён в брандмауэре).
